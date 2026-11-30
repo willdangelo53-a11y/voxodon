@@ -6,6 +6,7 @@ import SwiftUI
 @main
 struct VoxodonApp: App {
     @State private var session = Session()
+    @AppStorage(PracticeView.doneKey) private var finishedPractice = false
     #if VOXODON_PUSH
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var push = PushManager()
@@ -16,12 +17,26 @@ struct VoxodonApp: App {
         if !UIAccessibility.isVoiceOverRunning { Speaker.prepareVoice() }
     }
 
+    /// Debug builds: `-practice` opens the practice without signing in.
+    static var forcePractice: Bool {
+        #if DEBUG
+        CommandLine.arguments.contains("-practice")
+        #else
+        false
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
                 if session.client != nil {
-                    ReaderView(session: session)
-                        .id(session.token ?? "demo")
+                    // First time after signing in: a short spoken practice of the gestures.
+                    if (session.token != nil && !finishedPractice) || Self.forcePractice {
+                        PracticeView { finishedPractice = true }
+                    } else {
+                        ReaderView(session: session)
+                            .id(session.token ?? "demo")
+                    }
                 } else {
                     SignInView()
                 }

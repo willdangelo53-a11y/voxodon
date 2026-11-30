@@ -374,6 +374,48 @@ struct MastodonClient {
         _ = try await request("POST", "/api/v1/accounts/\(id)/mute")
     }
 
+    /// Mutes or unmutes an account: their posts and boosts stop appearing in your timelines.
+    func setMute(_ id: String, _ on: Bool) async throws -> Relationship {
+        try await send(Relationship.self, "POST", "/api/v1/accounts/\(id)/\(on ? "mute" : "unmute")")
+    }
+
+    /// Blocks or unblocks an account: neither of you sees the other, and they stop following you.
+    func setBlock(_ id: String, _ on: Bool) async throws -> Relationship {
+        try await send(Relationship.self, "POST", "/api/v1/accounts/\(id)/\(on ? "block" : "unblock")")
+    }
+
+    /// Why a post or account is being reported, in Mastodon's categories.
+    enum ReportReason: String, CaseIterable, Identifiable {
+        case spam, abuse, illegal, other
+        var id: String { rawValue }
+        var category: String {
+            switch self {
+            case .spam: return "spam"
+            case .illegal: return "legal"
+            case .abuse, .other: return "other"
+            }
+        }
+        var title: String {
+            switch self {
+            case .spam: return "It's spam"
+            case .abuse: return "It's abusive or harmful"
+            case .illegal: return "It's illegal"
+            case .other: return "Something else"
+            }
+        }
+    }
+
+    /// Reports an account (and a post of theirs, if given) to your server's moderators, and to
+    /// theirs when they're on another server.
+    func report(account id: String, statusID: String?, reason: ReportReason, forward: Bool) async throws {
+        var body: [String: Any] = [
+            "account_id": id, "category": reason.category, "forward": forward,
+            "comment": reason == .abuse ? "Abusive or harmful (reported with Voxodon)" : "Reported with Voxodon",
+        ]
+        if let statusID { body["status_ids"] = [statusID] }
+        _ = try await request("POST", "/api/v1/reports", body: try JSONSerialization.data(withJSONObject: body))
+    }
+
     func report(account id: String, statusID: String, comment: String = "") async throws {
         _ = try await request("POST", "/api/v1/reports", form: [
             "account_id": id, "status_ids[]": statusID, "comment": comment,

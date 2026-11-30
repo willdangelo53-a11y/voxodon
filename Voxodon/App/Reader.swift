@@ -58,10 +58,12 @@ final class Reader {
     enum Action: Hashable {
         case reply, typeReply, like, boost, bookmark, revealWarning, describeMedia, openLink, conversation, profile
         case follow, openTag, again
+        case mute, unmute, block, unblock, report
     }
 
     enum MenuItem: Hashable {
         case back, home, notifications, compose, search, myProfile, auto, settings
+        case finishPractice, repeatInstruction
     }
 
     // MARK: State
@@ -98,6 +100,8 @@ final class Reader {
     var showingSettings = false
     var openingLink: URL?
     var voiceReplying: VoiceReplyRequest?
+    /// A mute, block or report waiting for the listener to confirm it.
+    var moderating: ModerationRequest?
     var searching = false
 
     static let detailKey = "narrationDetail"
@@ -107,6 +111,30 @@ final class Reader {
 
     init(session: Session) {
         self.session = session
+    }
+
+    // MARK: Practice
+
+    /// Practice mode (the first-run tutorial): pretend posts, nothing sent anywhere, and every
+    /// gesture reported as an event so the tutorial can tell when a step was done.
+    private(set) var practice = false
+    enum Event: Equatable { case next, previous, zone(Zone), like, actionStep, auto, finish, repeatInstruction }
+    /// The latest gesture, and a count that changes with every one (so the same gesture twice
+    /// still registers).
+    private(set) var lastEvent: Event?
+    private(set) var eventCount = 0
+
+    init(practiceWith session: Session, posts: [Status]) {
+        self.session = session
+        practice = true
+        items = posts.map(Item.status)
+        reachedEnd = true
+    }
+
+    private func emit(_ event: Event) {
+        guard practice else { return }
+        lastEvent = event
+        eventCount += 1
     }
 
     var screen: Screen { screens.last ?? .home }
@@ -190,8 +218,9 @@ final class Reader {
 
     /// What VoiceOver reads for the post zone's name: where you are.
     var positionLabel: String {
-        guard !items.isEmpty else { return screen.title }
-        return "\(screen.title), \(index + 1) of \(items.count)\(reachedEnd ? "" : " so far")"
+        let title = practice ? "Practice" : screen.title
+        guard !items.isEmpty else { return title }
+        return "\(title), \(index + 1) of \(items.count)\(reachedEnd ? "" : " so far")"
     }
 
     /// What VoiceOver reads for the post zone's value: the post itself.
@@ -209,11 +238,22 @@ final class Reader {
         if case .profile(let a, _) = item {
             var list: [Action] = []
             if case .profile = screen {} else { list.append(.profile) }
-            if a.id != session.me?.id { list.append(.follow) }
+            if a.id != session.me?.id {
+                list.append(.follow)
+                if case .profile(_, let r) = item {
+                    list.append(r?.muting == true ? .unmute : .mute)
+                    list.append(r?.blocking == true ? .unblock : .block)
+                }
+                list.append(.report)
+            }
             return list + [.again]
         }
         if case .tag = item { return [.openTag, .again] }
-        guard let s = item.status?.display else { return [.profile, .again] }
+        guard let s = item.status?.display else {
+            // A notification with no post, such as a new follower.
+            if case .notification(let n) = item, n.account.id != session.me?.id { return [.profile, .mute, .block, .report, .again] }
+            return [.profile, .again]
+        }
         var list: [Action] = [.reply, .typeReply, .like]
         if s.canBoost { list.append(.boost) }
         list.append(.bookmark)
@@ -221,7 +261,10 @@ final class Reader {
         if s.sensitive, !s.mediaAttachments.isEmpty, !mediaShown.contains(s.id) { list.append(.describeMedia) }
         if s.card != nil || !SpokenBody(post: s, detail: .simple).webLinks.isEmpty { list.append(.openLink) }
         if s.repliesCount > 0 || s.inReplyToId != nil { list.append(.conversation) }
-        list += [.profile, .again]
+        list.append(.profile)
+        // Anyone else's post can be muted, blocked or reported, right from the post.
+        if s.account.id != session.me?.id && !practice { list += [.mute, .block, .report] }
+        list.append(.again)
         return list
     }
 
@@ -252,6 +295,11 @@ final class Reader {
             }
             return "Follow"
         case .again: return "Read it again"
+        case .mute: return "Mute \(moderatedName). Stop hearing their posts"
+        case .unmute: return "Unmute \(moderatedName)"
+        case .block: return "Block \(moderatedName)"
+        case .unblock: return "Unblock \(moderatedName)"
+        case .report: return current?.status == nil ? "Report \(moderatedName)" : "Report this post"
         }
     }
 
@@ -265,6 +313,7 @@ final class Reader {
     // MARK: Menu zone
 
     var menu: [MenuItem] {
+        if practice { return [.finishPractice, .repeatInstruction] }
         var list: [MenuItem] = screens.count > 1 ? [.back] : []
         list += [.home, .notifications, .compose, .search, .myProfile, .auto, .settings]
         return list
@@ -273,6 +322,8 @@ final class Reader {
     func title(_ item: MenuItem) -> String {
         switch item {
         case .back: return "Back to \(screens.dropLast().last?.title ?? "Home")"
+        case .finishPractice: return "Finish practice and go to your timeline"
+        case .repeatInstruction: return "Hear the instruction again"
         case .home: return "Home"
         case .notifications: return unread > 0 ? "Notifications, \(unread) new" : "Notifications"
         case .compose: return "Write a post"
@@ -294,6 +345,11 @@ final class Reader {
     /// Swipe up (+1) or down (−1) inside the current zone.
     func step(_ delta: Int) {
         if autoMode { stopAuto(announce: false) }
+        switch zone {
+        case .post: emit(delta > 0 ? .next : .previous)
+        case .actions: emit(.actionStep)
+        case .menu: break
+        }
         switch zone {
         case .post: stepPost(delta)
         case .actions:
@@ -340,6 +396,7 @@ final class Reader {
         guard new != zone else { return }
         let sound: Sound = new == .post ? .toPost : (new == .actions ? .toActions : .toMenu)
         zone = new
+        emit(.zone(new))
         SoundPlayer.shared.play(sound)
         guard speak else { return }
         switch new {
@@ -446,10 +503,105 @@ final class Reader {
             }
         case .again:
             readCurrent()
+        case .mute, .unmute, .block, .unblock, .report:
+            guard let account = moderatedAccount else { return }
+            SoundPlayer.shared.play(.toActions)
+            moderating = ModerationRequest(action: action, account: account, status: target?.display)
+        }
+    }
+
+    // MARK: Mute, block, report
+
+    /// Whose post (or profile, or notification) the current item is.
+    private var moderatedAccount: Account? {
+        switch current {
+        case .profile(let a, _): return a
+        case .notification(let n): return n.status?.display.account ?? n.account
+        case .status(let s): return s.display.account
+        default: return nil
+        }
+    }
+
+    private var moderatedName: String {
+        guard let a = moderatedAccount else { return "them" }
+        let name = Speech.clean(Speech.dropCustomEmoji(a.displayName, keepNames: false))
+        return name.isEmpty ? a.username : name
+    }
+
+    /// Carries out a confirmed mute, block or report.
+    func moderate(_ request: ModerationRequest, reason: MastodonClient.ReportReason? = nil) {
+        moderating = nil
+        guard let client = session.client else { return }
+        let a = request.account
+        let name = Speech.clean(a.displayName).isEmpty ? a.username : Speech.clean(a.displayName)
+        Task {
+            do {
+                switch request.action {
+                case .mute, .unmute:
+                    let r = try await client.setMute(a.id, request.action == .mute)
+                    if request.action == .mute { removePosts(by: a.id) } else { updateRelationship(a, r) }
+                    SoundPlayer.shared.play(request.action == .mute ? .unliked : .liked)
+                    announce(request.action == .mute ? "Muted \(name). You won't hear their posts." : "Unmuted \(name).")
+                case .block, .unblock:
+                    let r = try await client.setBlock(a.id, request.action == .block)
+                    if request.action == .block { removePosts(by: a.id) } else { updateRelationship(a, r) }
+                    SoundPlayer.shared.play(request.action == .block ? .unliked : .liked)
+                    announce(request.action == .block ? "Blocked \(name)." : "Unblocked \(name).")
+                case .report:
+                    let remote = a.acct.contains("@")
+                    try await client.report(account: a.id, statusID: request.status?.id, reason: reason ?? .other, forward: remote)
+                    SoundPlayer.shared.play(.sent)
+                    announce("Reported. Your server's moderators will look at it\(remote ? ", and so will \(name)'s server" : ""). Thank you.")
+                default:
+                    break
+                }
+                Haptics.success()
+            } catch { fail(error) }
+        }
+    }
+
+    /// After a mute or block, that account's posts leave the list right away.
+    private func removePosts(by accountID: String) {
+        let before = items.count
+        let currentID = current?.id
+        items.removeAll { item in
+            switch item {
+            case .status(let s): return s.account.id == accountID || s.display.account.id == accountID
+            case .notification(let n): return n.account.id == accountID
+            case .profile(let a, _): return a.id == accountID && screen != .profile(accountID)
+            case .tag: return false
+            }
+        }
+        if items.count != before {
+            heldScript = nil
+            if let currentID, let i = items.firstIndex(where: { $0.id == currentID }) { index = i } else { index = min(index, max(0, items.count - 1)) }
+        }
+    }
+
+    private func updateRelationship(_ account: Account, _ r: Relationship) {
+        if let i = items.firstIndex(where: { if case .profile(let a, _) = $0 { return a.id == account.id }; return false }) {
+            items[i] = .profile(account, r)
+            heldScript = nil
         }
     }
 
     private func change(_ change: StatusChange, on wrapper: Status?, done: (Sound, String), undone: (Sound, String), was: Bool?) {
+        if practice, let wrapper {
+            // Pretend: change it here only, so it sounds and reads just like the real thing.
+            var updated = wrapper.display
+            switch change {
+            case .favourite: updated.favourited = !(was ?? false); updated.favouritesCount += was == true ? -1 : 1; emit(.like)
+            case .boost: updated.reblogged = !(was ?? false)
+            case .bookmark: updated.bookmarked = !(was ?? false)
+            default: break
+            }
+            apply(updated, to: wrapper.id)
+            heldScript = nil
+            SoundPlayer.shared.play(was == true ? undone.0 : done.0)
+            Haptics.tap()
+            announce(was == true ? undone.1 : done.1)
+            return
+        }
         guard let wrapper, let client = session.client else { return SoundPlayer.shared.play(.edge) }
         let undoing = was == true
         // Heard immediately; corrected if the server says no.
@@ -485,6 +637,8 @@ final class Reader {
     func open(_ item: MenuItem) {
         switch item {
         case .back: zone = .post; back()
+        case .finishPractice: emit(.finish)
+        case .repeatInstruction: emit(.repeatInstruction)
         case .home: jump(to: .home)
         case .notifications: jump(to: .notifications)
         case .compose:
@@ -532,6 +686,7 @@ final class Reader {
 
     /// Two-finger double tap, or the menu: reads post after post until you stop it or the end.
     func toggleAuto() {
+        emit(.auto)
         if autoMode { stopAuto(announce: true) } else { startAuto() }
     }
 
@@ -757,7 +912,7 @@ final class Reader {
     // MARK: Loading
 
     func load(announce: Bool = false) async {
-        guard let client = session.client else { return }
+        guard !practice, let client = session.client else { return }
         heldScript = nil
         isLoading = true
         error = nil
@@ -865,7 +1020,7 @@ final class Reader {
 
     /// Checks for new notifications once a minute, for the menu's count and a sound.
     func watchNotifications() async {
-        while !Task.isCancelled {
+        while !Task.isCancelled && !practice {
             if screen != .notifications, let client = session.client, let notes = try? await client.notifications() {
                 let lastSeen = UserDefaults.standard.string(forKey: Self.lastSeenKey) ?? ""
                 let count = lastSeen.isEmpty ? 0 : notes.prefix { $0.id != lastSeen }.count
@@ -883,6 +1038,13 @@ struct ComposeRequest: Identifiable {
     var replyTo: Status?
     /// Words to start with, such as a spoken reply being edited as text.
     var text = ""
+}
+
+struct ModerationRequest: Identifiable {
+    let id = UUID()
+    var action: Reader.Action
+    var account: Account
+    var status: Status?
 }
 
 struct VoiceReplyRequest: Identifiable {

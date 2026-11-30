@@ -29,6 +29,8 @@ targets:
       properties:
         CFBundleDisplayName: Voxodon
         CFBundleShortVersionString: "0.1"
+        # Only standard HTTPS (Apple's own), which is exempt from export documentation.
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIAppFonts:
           - AtkinsonHyperlegibleNext-Regular.ttf

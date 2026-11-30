@@ -18,6 +18,7 @@ struct SettingsSheet: View {
     @AppStorage(SoundPlayer.volumeKey) private var volume = 0.6
     @AppStorage(Speaker.rateKey) private var rate = 0.5
     @AppStorage(Reader.translateKey) private var translatePosts = false
+    @AppStorage(ReaderView.hintsKey) private var hints = true
     @State private var catalog = VoiceCatalog.shared
 
     private var myLanguage: String {
@@ -114,9 +115,23 @@ struct SettingsSheet: View {
                     Button("Sign out", role: .destructive) { confirmSignOut = true }
                 }
 
+                Section {
+                    Button("Practice the gestures") {
+                        dismiss()
+                        // The app shows the practice whenever this is off.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                            UserDefaults.standard.set(false, forKey: PracticeView.doneKey)
+                        }
+                    }
+                    Toggle("Gesture hints", isOn: $hints)
+                } footer: {
+                    Text("VoiceOver reads a short hint about the gestures on each part of the screen. Turn this off once you know them.")
+                }
+
                 Section("Gestures") {
                     Text("Swipe up or down: next or previous. Swipe right: the post's actions, then the menu. Swipe left: back toward the post. Double tap: like, or do what's chosen. Double tap and hold: reply. Two-finger double tap: auto reading on or off. Two-finger scrub: back.")
                     Text("With VoiceOver off, the same gestures work anywhere on the screen, a single tap repeats what's chosen, and a two-finger swipe right goes back.")
+                    Text("With a keyboard or braille display: the arrow keys move, Space or Return does what's chosen, R replies, A starts or stops auto reading, and Escape goes back.")
                 }
             }
             .font(.vox(19))
