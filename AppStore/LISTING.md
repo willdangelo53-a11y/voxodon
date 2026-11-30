@@ -106,7 +106,7 @@ The microphone and speech recognition are used only when the user chooses to rep
 
 ## Screenshots
 
-`AppStore/screenshots/` (6.9-inch, 1320 x 2868), in this order:
+`AppStore/screenshots/6.1-inch/` (1206 x 2622, the required size) and `AppStore/screenshots/6.9-inch/` (1320 x 2868), no transparency, in this order:
 
 1. Every post, read like a friend would
 2. Follow along, sentence by sentence

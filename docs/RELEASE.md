@@ -53,7 +53,7 @@ At [App Store Connect](https://appstoreconnect.apple.com): Apps, **+**, New App.
 ## 5. Submitting
 
 In the App Store tab: paste the listing from `AppStore/LISTING.md`, upload
-`AppStore/screenshots/` (6.9") and `AppStore/preview/voxodon-preview.mov`, answer App Privacy
+`AppStore/screenshots/6.1-inch/` (required) and `6.9-inch/` and `AppStore/preview/voxodon-preview.mov`, answer App Privacy
 ("Data Not Collected") and the Accessibility questions, choose the build, add the review notes,
 and submit.
 
