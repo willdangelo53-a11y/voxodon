@@ -107,7 +107,9 @@ The microphone and speech recognition are used only when the user chooses to rep
 ## Header and Search Results (optional)
 
 The **Header and Search Results** tab takes one custom header: `AppStore/header/` has it at both
-supported sizes (5244 x 2950 and 3840 x 1646), no transparency. Screenshots and the preview go
+supported sizes (5244 x 2950 and 3840 x 1646), no transparency. Under **Search Results**, upload
+`AppStore/search/search-3840x2560.png` (or the 1920 x 1280 one): the icon, name and four
+points beside a real app screen. Screenshots and the preview go
 in the next tab, **App Previews and Screenshots**, not here.
 
 ## Screenshots
