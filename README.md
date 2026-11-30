@@ -7,6 +7,13 @@ narrated in a warm, natural way ("Alper posted this an hour ago … There's a ph
 an old Palm handheld in someone's hand.") rather than as a list of labels, and short, clear
 sounds tell you what's coming and whether things worked.
 
+<p>
+  <img src="docs/screenshots/voxodon-post-dark.png" width="300" alt="Voxodon in dark mode. Large text reads: Maya Chen wrote this an hour ago. Finally finished the garden bench I've been building all spring. Then: There's a photo here. It's a wooden garden bench in afternoon sun, with a ginger cat curled up on one end. It links to a page on Maya's Workshop: How I built a bench with no screws. 12 replies and 64 likes. Below are the Actions and Menu zones.">
+  <img src="docs/screenshots/voxodon-actions-light.png" width="300" alt="Voxodon in light mode. Here's one from Theo Okafor, 2 hours ago. Quick poll for the fediverse: what's your go-to sound while reading? There's a poll: Rain, Coffee shop, or Silence. It closes in 24 hours. The Actions zone is selected, showing Like, 3 of 8.">
+</p>
+
+*The screen shows what Voxodon says, in large, high-contrast text. The people and posts in these screenshots are made up.*
+
 Created by **William D'angelo (Furball)**, who owns the copyright.
 Free to use, change and share for any **noncommercial** purpose; see [License](#license).
 
@@ -77,7 +84,9 @@ open Voxodon.xcodeproj
 
 To run on your own iPhone, set your team in Xcode (Signing & Capabilities > Team) and change
 the bundle identifier in `project.yml` to one of your own. To browse without signing in (debug
-builds only), launch with `-demoTag photography`.
+builds only), launch with `-demoTag photography`. For screenshots with made-up posts, run
+`python3 Tools/Screenshots/sample_server.py` and launch with
+`-demoTag sample -demoServer http://127.0.0.1:8098`.
 
 ### Checks
 

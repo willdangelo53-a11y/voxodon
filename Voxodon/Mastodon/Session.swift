@@ -54,6 +54,16 @@ final class Session {
         if let demoTag {
             var c = MastodonClient(host: "mastodon.social", token: nil, tag: demoTag)
             c.tagOnlyMedia = !CommandLine.arguments.contains("-demoAll")   // `-demoAll` includes text-only posts
+            // `-demoServer http://127.0.0.1:8098` browses a local stand-in server instead, for
+            // screenshots and tests with made-up posts.
+            let args = CommandLine.arguments
+            if let i = args.firstIndex(of: "-demoServer"), i + 1 < args.count,
+               let url = URL(string: args[i + 1]), let host = url.host {
+                c = MastodonClient(host: host, token: nil, tag: demoTag)
+                c.tagOnlyMedia = false
+                c.scheme = url.scheme ?? "http"
+                c.port = url.port
+            }
             return c
         }
         #endif
