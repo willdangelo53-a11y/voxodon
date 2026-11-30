@@ -114,6 +114,7 @@ swiftc -O -o check Tools/Check/*.swift Voxodon/Narration/*.swift Voxodon/Mastodo
 - `Voxodon/Push`, `VoxodonPush`, `Relay`: optional push notifications (see above)
 - `Tools/Check`: Mac checks for the narration
 - `docs/PLAN.md`: the design plan and decisions
+- `docs/RELEASE.md`: how to release on the App Store; `AppStore/`: the listing, screenshots and preview
 
 ## License
 
