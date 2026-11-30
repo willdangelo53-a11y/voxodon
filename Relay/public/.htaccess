@@ -1,0 +1,20 @@
+# Send every request that isn't a real file to index.php.
+RewriteEngine On
+
+# Some PHP setups (CGI/FastCGI) hide the Authorization header from scripts. The relay needs it to
+# check that a push really comes from your Mastodon server, so pass it through.
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]
+
+Options -Indexes
+
+# Some hosts add "Access-Control-Allow-Origin: *" to every response, which would let any website's
+# script read this relay's answers. Only the app and Mastodon talk to it, and neither is a browser.
+# "always" also covers error responses.
+<IfModule mod_headers.c>
+    Header unset Access-Control-Allow-Origin
+    Header always unset Access-Control-Allow-Origin
+    Header unset X-Powered-By
+</IfModule>
