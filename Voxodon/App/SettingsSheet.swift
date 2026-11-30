@@ -17,6 +17,17 @@ struct SettingsSheet: View {
     @AppStorage(SoundPlayer.enabledKey) private var sounds = true
     @AppStorage(SoundPlayer.volumeKey) private var volume = 0.6
     @AppStorage(Speaker.rateKey) private var rate = 0.5
+    @AppStorage(Reader.translateKey) private var translatePosts = false
+    @State private var catalog = VoiceCatalog.shared
+
+    private var myLanguage: String {
+        Narrator.languageName(Speaker.languageCode, in: Speaker.languageCode)
+    }
+
+    private var voiceSummary: String {
+        guard let voice = catalog.mainVoice else { return "Automatic" }
+        return "\(catalog.chosenID == nil ? "Automatic: " : "")\(voice.name), \(voice.qualityName)"
+    }
     @AppStorage(Reader.describeKey) private var describePhotos = true
     @State private var confirmSignOut = false
 
@@ -60,6 +71,14 @@ struct SettingsSheet: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        VoicePicker()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Voice")
+                            Text(voiceSummary).font(.vox(16)).foregroundStyle(Color.voxDim)
+                        }
+                    }
                     VStack(alignment: .leading) {
                         Text("Speaking speed")
                         Slider(value: $rate, in: 0.2...0.9) { Text("Speaking speed") }
@@ -69,6 +88,19 @@ struct SettingsSheet: View {
                     Text("Voxodon's own voice")
                 } footer: {
                     Text("Used when VoiceOver is off. With VoiceOver on, Voxodon reads in your VoiceOver voice and speed. For the most natural sound, download an Enhanced or Premium voice in the iPhone's Settings, under Accessibility, Spoken Content, Voices.")
+                }
+
+                Section {
+                    Picker("Posts in other languages", selection: $translatePosts) {
+                        Text("Read as written").tag(false)
+                        Text("Translate into \(myLanguage)").tag(true)
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text("Posts in other languages")
+                } footer: {
+                    Text("Either way, Voxodon first says which language a post is in. As written, it's read by a voice for that language when one is installed. Translated, it's translated on this iPhone with Apple's Translation; download the languages you need in the iPhone's Settings, under Apps, Translate, Downloaded Languages. Until then, those posts are read as written.")
                 }
 
                 #if VOXODON_PUSH
@@ -88,6 +120,8 @@ struct SettingsSheet: View {
                 }
             }
             .font(.vox(19))
+            // Standard switch colors: the app's white-on-black tint makes "on" invisible here.
+            .tint(.green)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

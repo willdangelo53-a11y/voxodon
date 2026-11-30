@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0. See LICENSE.md and NOTICE.
 
 import Foundation
+import SwiftUI
+import Translation
 import UIKit
 
 /// Everything Voxodon is doing: which screen you're on, which post, which of the three zones
@@ -82,6 +84,13 @@ final class Reader {
     private var mediaShown: Set<String> = []
     /// Descriptions made on the phone for photos without alt text, by media id.
     private(set) var generated: [String: String] = [:]
+    /// Translations of posts in other languages, by post id, and languages that can't be
+    /// translated on this iPhone yet.
+    private(set) var translations: [String: String] = [:]
+    private(set) var untranslatable: Set<String> = []
+    @ObservationIgnored private var translating: Set<String> = []
+    /// The piece of the current post being spoken, so the screen can follow along.
+    private(set) var speakingPiece: String?
     @ObservationIgnored private var describing: Set<String> = []
 
     /// Sheets the view presents.
@@ -93,6 +102,7 @@ final class Reader {
 
     static let detailKey = "narrationDetail"
     static let describeKey = "describePhotos"
+    static let translateKey = "translatePosts"
     static let lastSeenKey = "lastSeenNotification"
 
     init(session: Session) {
@@ -112,6 +122,10 @@ final class Reader {
         var n = Narrator(detail: detail)
         n.myAccountID = session.me?.id
         n.generatedDescriptions = generated
+        n.appLanguage = String(Speaker.languageCode.prefix(2))
+        n.translatesPosts = Self.translates
+        n.translations = translations
+        n.untranslatable = untranslatable
         if let s = item.status?.display {
             n.readsPastWarnings = revealed.contains(s.id)
             n.describesSensitiveMedia = mediaShown.contains(s.id)
@@ -311,6 +325,8 @@ final class Reader {
         index = target
         actionIndex = 0
         describeAhead()
+        translateAhead()
+        speakingPiece = nil
         SoundPlayer.shared.play(delta > 0 ? .next : .previous)
         if let cue = currentScript?.lines.first?.cue.flatMap(Sound.init(cue:)) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { SoundPlayer.shared.play(cue) }
@@ -545,6 +561,7 @@ final class Reader {
                 if self.index + 1 < self.items.count {
                     self.index += 1
                     self.describeAhead()
+                    self.translateAhead()
                     SoundPlayer.shared.play(.next)
                     if self.index >= self.items.count - 3 { await self.loadMore() }
                     try? await Task.sleep(nanoseconds: 350_000_000)
@@ -613,12 +630,114 @@ final class Reader {
         }
     }
 
+    // MARK: Translating
+
+    static var translates: Bool { UserDefaults.standard.bool(forKey: translateKey) }
+
+    /// Translates posts in other languages in this post and the next few, on the device, so a
+    /// translation is usually ready by the time you get there.
+    func translateAhead() {
+        guard Self.translates else { return }
+        let window = items.indices.contains(index) ? items[index..<min(items.count, index + 4)] : []
+        for item in window { startTranslating(item) }
+    }
+
+    /// Translates one post's text, waiting at most `seconds` (for the first post on screen).
+    private func translateNow(_ item: Item?, seconds: Double) async {
+        guard Self.translates, let item else { return }
+        startTranslating(item)
+        let deadline = Date().addingTimeInterval(seconds)
+        while let id = item.status?.display.id, translating.contains(id), Date() < deadline {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+
+    private func startTranslating(_ item: Item) {
+        let app = String(Speaker.languageCode.prefix(2))
+        guard let post = item.status?.display, translations[post.id] == nil, !translating.contains(post.id) else { return }
+        let text = SpokenBody(post: post, detail: detail).text
+        guard !text.isEmpty, let language = Narrator.language(of: post, text: text), !Narrator.same(language, app),
+              !untranslatable.contains(String(language.prefix(2))) else { return }
+        translating.insert(post.id)
+        Task {
+            let result = await Self.translate(text, from: String(language.prefix(2)), to: app)
+            self.translating.remove(post.id)
+            switch result {
+            case .translated(let t): self.translations[post.id] = t
+            case .notDownloaded: self.untranslatable.insert(String(language.prefix(2)))
+            case .failed: break
+            }
+        }
+    }
+
+    enum TranslationResult { case translated(String), notDownloaded, failed }
+
+    /// On the device, with Apple's Translation, when that language pair is downloaded.
+    static func translate(_ text: String, from source: String, to target: String) async -> TranslationResult {
+        guard #available(iOS 26.0, *) else { return .notDownloaded }
+        let from = Locale.Language(identifier: source), to = Locale.Language(identifier: target)
+        let status = await LanguageAvailability().status(from: from, to: to)
+        guard status == .installed else { return .notDownloaded }
+        do {
+            let session = TranslationSession(installedSource: from, target: to)
+            return .translated(try await session.translate(text).targetText)
+        } catch {
+            return .failed
+        }
+    }
+
+    // MARK: Pieces
+
+    /// A spoken piece of the current post: a whole line, or one sentence of a long one.
+    struct Piece: Identifiable {
+        let id: String
+        let line: NarrationLine
+        let text: String
+        let firstOfLine: Bool
+    }
+
+    /// The current post in pieces: the text and quotes sentence by sentence, the rest by line.
+    var currentPieces: [Piece] {
+        guard let item = current, let script = currentScript else { return [] }
+        return Self.pieces(script, id: item.id)
+    }
+
+    static func pieces(_ script: NarrationScript, id: String) -> [Piece] {
+        var out: [Piece] = []
+        for (i, line) in script.lines.enumerated() {
+            let split = line.part == .body || line.part == .quote || line.text.count > 220
+            let texts = split ? Sentences.split(line.text, language: line.language) : [line.text]
+            for (j, text) in texts.enumerated() {
+                out.append(Piece(id: "\(id)-\(i)-\(j)", line: line, text: text, firstOfLine: j == 0))
+            }
+        }
+        return out
+    }
+
+    /// What VoiceOver reads for the post zone: the post, with each part's tone, language and
+    /// pronunciations marked.
+    var postAccessibilityValue: Text {
+        guard let script = currentScript else { return Text(postValue) }
+        var all = AttributedString()
+        for (i, line) in script.lines.enumerated() {
+            if i > 0 { all += AttributedString(" ") }
+            all += SpokenText.forVoiceOver(line.text, part: line.part, language: line.language)
+        }
+        return Text(all)
+    }
+
     // MARK: Speaking
 
-    /// Reads lines one at a time, each led by its sound.
+    /// Reads the current post piece by piece, each line led by its sound, with its tone and
+    /// language, and marks each piece as it starts so the screen scrolls along.
     func speakLines(_ lines: [NarrationLine], interrupt: Bool = true, then: (() -> Void)? = nil) {
-        Speaker.shared.speak(lines.map { Speaker.Line(text: $0.text, sound: $0.cue.flatMap(Sound.init(cue:))) },
-                             interrupt: interrupt, then: then)
+        let id = current?.id ?? "x"
+        let pieces = Self.pieces(NarrationScript(lines: lines), id: id)
+        Speaker.shared.speak(pieces.map { piece in
+            Speaker.Line(text: piece.text, sound: piece.firstOfLine ? piece.line.cue.flatMap(Sound.init(cue:)) : nil,
+                         part: piece.line.part, language: piece.line.language,
+                         onStart: { [weak self] in self?.speakingPiece = piece.id })
+        }, interrupt: interrupt, then: then)
     }
 
     /// With VoiceOver, VoiceOver reads what's focused by itself; Voxodon only speaks for itself
@@ -650,8 +769,11 @@ final class Reader {
             switch screen {
             case .home:
                 let fresh = try await client.feed(.home).map(Item.status)
-                // The first post is read the moment it appears, so give its photos a moment first.
-                await describeNow(fresh.first, seconds: 3)
+                // The first post is read the moment it appears, so give its photos (and its
+                // translation) a moment first.
+                async let described: Void = describeNow(fresh.first, seconds: 3)
+                async let translated: Void = translateNow(fresh.first, seconds: 3)
+                _ = await (described, translated)
                 items = fresh
             case .notifications:
                 let notes = try await client.notifications()
@@ -681,6 +803,7 @@ final class Reader {
             }
             if items.isEmpty { reachedEnd = true }
             describeAhead()
+            translateAhead()
         } catch {
             self.error = error.localizedDescription
             fail(error)

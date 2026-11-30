@@ -156,5 +156,8 @@ speech rather than interrupting it.
 5. ✅ **Voice replies**: hold, speak, hear it back, then Send (whose label says exactly what goes
    to whom), say it again, edit as text, or cancel. Needs a real iPhone to try.
    Also ✅ **Search** (people, hashtags, posts) and hashtag timelines.
-6. **Own speaker** mode with natural voices and read-all.
+6. ✅ **Voices and languages**: best installed voice first, a voice picker, per-part tone,
+   pronunciations, sentence-by-sentence follow-along, posts in other languages read in their
+   own voice or translated on device.
+7. **Own speaker** mode with natural voices and read-all.
 7. Notifications, threads, profiles, search; tutorial; testing with users.

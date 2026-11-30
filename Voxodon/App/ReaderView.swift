@@ -38,6 +38,16 @@ struct ReaderView: View {
         }
         .task { await session.loadProfile(); await reader.load(announce: true) }
         .task { await reader.watchNotifications() }
+        .task {
+            // Natural voices first: if this iPhone only has standard ones, say how to get better once.
+            guard !UIAccessibility.isVoiceOverRunning else { return }
+            VoiceCatalog.shared.load {
+                let key = "toldAboutNaturalVoices"
+                guard !VoiceCatalog.shared.hasNaturalVoice, !UserDefaults.standard.bool(forKey: key) else { return }
+                UserDefaults.standard.set(true, forKey: key)
+                Speaker.shared.say("Tip: Voxodon sounds much more natural with an Enhanced or Premium voice. You can download one in the iPhone's Settings, under Accessibility, Spoken Content, Voices, then choose it in Voxodon's settings.", interrupt: false)
+            }
+        }
         #if VOXODON_PUSH
         // A tapped notification opens Notifications.
         .onChange(of: AppRouter.shared.openNotifications) { _, wanted in
@@ -94,24 +104,37 @@ struct ReaderView: View {
     }
 
     private var postZone: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                if let script = reader.currentScript {
-                    ForEach(Array(script.lines.enumerated()), id: \.offset) { _, line in
-                        transcriptLine(line)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    let pieces = reader.currentPieces
+                    if pieces.isEmpty {
+                        Text(reader.postValue).font(.vox(24))
+                    } else {
+                        ForEach(pieces) { piece in
+                            transcriptPiece(piece, speaking: piece.id == reader.speakingPiece)
+                                .id(piece.id)
+                                .padding(.top, piece.firstOfLine ? 10 : 0)
+                        }
                     }
-                } else {
-                    Text(reader.postValue).font(.vox(24))
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
+            // The text follows the voice: the sentence being read is kept in view.
+            .onChange(of: reader.speakingPiece) { _, id in
+                guard let id else { return }
+                withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(id, anchor: .center) }
+            }
+            .onChange(of: reader.index) { _, _ in
+                if let first = reader.currentPieces.first?.id { proxy.scrollTo(first, anchor: .top) }
+            }
         }
         .foregroundStyle(Color.voxInk)
         .zoneFrame(selected: reader.zone == .post)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(reader.positionLabel)
-        .accessibilityValue(reader.postValue)
+        .accessibilityValue(reader.postAccessibilityValue)
         .accessibilityHint("Swipe up or down for the next or previous post. Double tap to like. Double tap and hold to reply. Swipe right for actions.")
         .accessibilityAdjustableAction { direction in
             reader.zone = .post
@@ -125,16 +148,23 @@ struct ReaderView: View {
     }
 
     /// The transcript: what's being said, written large, with a mark for the kind of line.
-    private func transcriptLine(_ line: NarrationLine) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+    /// One piece of the transcript: a line, or a sentence of a long one. The piece being read
+    /// is shown inverted, so low-vision readers can follow along.
+    private func transcriptPiece(_ piece: Reader.Piece, speaking: Bool) -> some View {
+        let line = piece.line
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
             if let symbol = symbol(for: line) {
                 Image(systemName: symbol).font(.vox(20, .semibold)).frame(width: 26)
+                    .opacity(piece.firstOfLine ? 1 : 0)
             }
-            Text(line.text)
+            Text(piece.text)
                 .font(.vox(line.part == .intro ? 22 : (line.part == .body ? 26 : 21), line.part == .intro ? .semibold : .regular))
-                .foregroundStyle(line.part == .counts ? Color.voxDim : Color.voxInk)
+                .foregroundStyle(speaking ? Color.voxPaper : (line.part == .counts ? Color.voxDim : Color.voxInk))
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, speaking ? 6 : 0)
+                .background(speaking ? Color.voxInk : Color.clear)
         }
+        .animation(.easeInOut(duration: 0.15), value: speaking)
     }
 
     private func symbol(for line: NarrationLine) -> String? {

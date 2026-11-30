@@ -24,7 +24,13 @@ def post(i, who, html, minutes, **extra):
     p.update(extra)
     return p
 
+lena = acct("4", "lena", "Lena Vogel", "example.social")
+
 POSTS = [
+    post("108", theo, "<p>Okay, long post about why I switched to reading the fediverse by ear. A year ago my eyes started getting tired after an hour of screens, so I tried a screen reader for a week as an experiment. The first two days were rough, honestly. Everything was too fast and too literal, and I kept losing my place. Then something clicked. I slowed the voice down, learned three gestures, and started listening while cooking and walking. Now I read more than I ever did, and I notice the posts with good alt text, because they're the ones that actually make sense out loud. So please, describe your photos. Somebody is listening.</p>", 20,
+         replies_count=31, reblogs_count=44, favourites_count=120),
+    post("107", lena, "<p>Heute habe ich endlich die neue Bank im Garten fertig gebaut. Die Katze hat sie sofort ausprobiert und findet sie offenbar sehr bequem.</p>", 45,
+         language="de", favourites_count=9),
     post("106", maya, "<p>Finally finished the garden bench I've been building all spring. Cedar, no screws, and it holds two people and a very opinionated cat.</p>", 75,
          media_attachments=[{"id": "m1", "type": "image", "url": "https://example.com/1.jpg", "preview_url": "https://example.com/1.jpg",
                              "description": "A wooden garden bench in afternoon sun, with a ginger cat curled up on one end"}],

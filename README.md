@@ -44,6 +44,14 @@ Each screen has three zones, top to bottom: **the post**, **its actions**, and *
 With VoiceOver off, the same gestures work anywhere on the screen, a single tap repeats
 what's chosen, and Voxodon speaks for itself with the most natural voice on the phone.
 
+- **Natural voices:** Voxodon picks the best voice on the phone (Premium, then Enhanced),
+  lets you choose any installed voice in Settings (or your Personal Voice, if you've made
+  one), and gives each part of a post its own tone: who posted it brisk, the post itself
+  even, photos and links a little lower like an aside, the counts quick and soft.
+- **Follow along:** long posts are read sentence by sentence, and the sentence being read is
+  highlighted and kept in view, so the text moves with the voice.
+- **Other languages:** Voxodon says which language a post is in, then reads it in a voice for
+  that language, or translates it on the phone with Apple's Translation, as you choose.
 - **Two reading styles:** simple (first names, the essentials) and detailed (full
   usernames, who can see each post, every hashtag, link summaries, all the counts).
 - **Photos:** the poster's description first. Without one, Voxodon describes the photo on

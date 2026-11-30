@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0. See LICENSE.md and NOTICE.
 
 import Foundation
+import NaturalLanguage
 
 /// How much the narrator says: streamlined, or everything.
 enum NarrationDetail: String, CaseIterable, Codable {
@@ -19,6 +20,9 @@ struct NarrationLine: Equatable {
     var part: Part
     var text: String
     var cue: NarrationCue?
+    /// The language the line is written in ("de", "ja"…), when it's the post's own words;
+    /// nil means Voxodon's own language. Lets each line be read by a voice that speaks it.
+    var language: String? = nil
 }
 
 /// Everything said about one post, in order.
@@ -47,6 +51,14 @@ struct Narrator {
     /// The signed-in account, for "you" instead of your own name.
     var myAccountID: String?
     var calendar = Calendar.current
+    /// Voxodon's own language ("en", "de"…): posts in any other language are introduced as such.
+    var appLanguage = "en"
+    /// Whether posts in other languages are read translated (when a translation is ready).
+    var translatesPosts = false
+    /// Translations into `appLanguage`, by post id, made on the device.
+    var translations: [String: String] = [:]
+    /// Languages this iPhone can't translate from yet (not downloaded).
+    var untranslatable: Set<String> = []
 
     func script(for entry: Status) -> NarrationScript {
         let post = entry.display
@@ -67,7 +79,7 @@ struct Narrator {
 
         if !hidden {
             let body = SpokenBody(post: post, detail: detail)
-            if !body.text.isEmpty { lines.append(NarrationLine(part: .body, text: body.text, cue: nil)) }
+            if !body.text.isEmpty { lines += bodyLines(post, body.text) }
             if let quote = quote(post, &seed) { lines.append(quote) }
             if let poll = poll(post) { lines.append(poll) }
         }
@@ -82,6 +94,50 @@ struct Narrator {
         }
         if let counts = counts(post) { lines.append(counts) }
         return NarrationScript(lines: lines.map { var l = $0; l.text = Speech.tidy(l.text); return l })
+    }
+
+    // MARK: Languages
+
+    /// The post's text, introduced by its language when that isn't Voxodon's own: read as written
+    /// in a voice for that language, or translated, as the listener chose.
+    private func bodyLines(_ post: Status, _ text: String) -> [NarrationLine] {
+        guard let language = Self.language(of: post, text: text), !Self.same(language, appLanguage) else {
+            return [NarrationLine(part: .body, text: text, cue: nil, language: nil)]
+        }
+        let name = Self.languageName(language, in: appLanguage)
+        if translatesPosts, let translated = translations[post.id], !translated.isEmpty {
+            return [NarrationLine(part: .intro, text: "Translated from \(name):", cue: nil),
+                    NarrationLine(part: .body, text: translated, cue: nil, language: nil)]
+        }
+        let note = translatesPosts && untranslatable.contains(String(language.prefix(2)))
+            ? "It's in \(name), and that translation isn't downloaded yet, so here it is as written:"
+            : "In \(name):"
+        return [NarrationLine(part: .intro, text: note, cue: nil),
+                NarrationLine(part: .body, text: text, cue: nil, language: language)]
+    }
+
+    /// The language a post is written in: Mastodon's tag, unless the text itself clearly says
+    /// otherwise (people often post in one language with their account set to another).
+    static func language(of post: Status, text: String) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        let detected = recognizer.languageHypotheses(withMaximum: 1).first
+        if let tagged = post.language, !tagged.isEmpty {
+            if let (lang, confidence) = detected, confidence > 0.9, text.split(separator: " ").count >= 6,
+               !same(lang.rawValue, tagged) {
+                return lang.rawValue
+            }
+            return tagged
+        }
+        guard let (lang, confidence) = detected, confidence > 0.75, text.split(separator: " ").count >= 4 else { return nil }
+        return lang.rawValue
+    }
+
+    static func same(_ a: String, _ b: String) -> Bool { a.prefix(2).lowercased() == b.prefix(2).lowercased() }
+
+    /// "German", in the listener's own language.
+    static func languageName(_ code: String, in app: String) -> String {
+        Locale(identifier: app).localizedString(forLanguageCode: String(code.prefix(2))) ?? code
     }
 
     // MARK: Who and when
