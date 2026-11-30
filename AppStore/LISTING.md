@@ -104,6 +104,12 @@ User-generated content: every post, notification and profile offers Mute, Block 
 The microphone and speech recognition are used only when the user chooses to reply by voice.
 ```
 
+## Header and Search Results (optional)
+
+The **Header and Search Results** tab takes one custom header: `AppStore/header/` has it at both
+supported sizes (5244 x 2950 and 3840 x 1646), no transparency. Screenshots and the preview go
+in the next tab, **App Previews and Screenshots**, not here.
+
 ## Screenshots
 
 `AppStore/screenshots/6.1-inch/` (1206 x 2622, the required size) and `AppStore/screenshots/6.9-inch/` (1320 x 2868), no transparency, in this order:
