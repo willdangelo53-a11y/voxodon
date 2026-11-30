@@ -119,5 +119,5 @@ Made with made-up people and posts (`Tools/Screenshots/sample_server.py`), frame
 
 ## App Preview (video)
 
-`AppStore/preview/voxodon-preview.mp4`: 30 seconds of Voxodon reading posts aloud, with its
+`AppStore/preview/voxodon-preview.mov`: 30 seconds of Voxodon reading posts aloud, with its
 sounds, so someone browsing the store can hear exactly what it is. Upload as the first preview.
