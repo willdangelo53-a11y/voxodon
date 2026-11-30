@@ -307,7 +307,7 @@ final class Reader {
         let list = actions
         guard !list.isEmpty else { return "Nothing to do here." }
         let i = min(actionIndex, list.count - 1)
-        return "\(title(list[i])). \(i + 1) of \(list.count)."
+        return "\(Speech.sentence(title(list[i]))) \(i + 1) of \(list.count)."
     }
 
     // MARK: Menu zone
@@ -337,7 +337,7 @@ final class Reader {
     var menuValue: String {
         let list = menu
         let i = min(menuIndex, list.count - 1)
-        return "\(title(list[i])). \(i + 1) of \(list.count)."
+        return "\(Speech.sentence(title(list[i]))) \(i + 1) of \(list.count)."
     }
 
     // MARK: Gestures

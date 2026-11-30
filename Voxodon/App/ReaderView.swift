@@ -252,7 +252,9 @@ struct ReaderView: View {
                 .font(.vox(line.part == .intro ? 22 : (line.part == .body ? 26 : 21), line.part == .intro ? .semibold : .regular))
                 .foregroundStyle(speaking ? Color.voxPaper : (line.part == .counts ? Color.voxDim : Color.voxInk))
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, speaking ? 6 : 0)
+                // The same padding whether highlighted or not, so the text never rewraps as the
+                // highlight moves; only the colors change.
+                .padding(.horizontal, 6)
                 .background(speaking ? Color.voxInk : Color.clear)
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: speaking)

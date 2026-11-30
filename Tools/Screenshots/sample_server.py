@@ -61,5 +61,17 @@ class H(BaseHTTPRequestHandler):
         if "/instance" in self.path: return self.reply({"configuration": {"statuses": {"max_characters": 500}}})
         self.reply([])
 
+def _like(self):
+    # POST /api/v1/statuses/<id>/favourite: the post comes back liked, one like more.
+    parts = self.path.split("/")
+    sid = parts[4] if len(parts) > 4 else ""
+    for p in POSTS:
+        if p["id"] == sid:
+            liked = dict(p, favourited=True, favourites_count=p["favourites_count"] + 1)
+            return self.reply(liked)
+    self.reply({})
+
+H.do_POST = _like
+
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 8098
 ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()

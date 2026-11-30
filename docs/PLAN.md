@@ -161,3 +161,17 @@ speech rather than interrupting it.
    own voice or translated on device.
 7. **Own speaker** mode with natural voices and read-all.
 7. Notifications, threads, profiles, search; tutorial; testing with users.
+
+
+## App Store readiness
+
+- ✅ Mute, block and report (App Review guideline 1.2), each confirmed.
+- ✅ Privacy manifest (no tracking, no data collected); export compliance.
+- ✅ Reduce Motion, Larger Text (accessibility sizes), Voice Control names and actions,
+  keyboard and braille display keys, gesture hints setting.
+- ✅ Spoken first-run practice.
+- ✅ Public pages: https://willdangelo53-a11y.github.io/voxodon/ (privacy, support, accessibility).
+- ✅ Listing text, accessibility labels and review notes: `AppStore/LISTING.md`.
+- ✅ Screenshots (6.9") and a 30-second App Preview with sound.
+- To do on a phone before submitting: test every accessibility label claim with VoiceOver,
+  Voice Control and the largest text; TestFlight with blind and low-vision testers.
