@@ -650,7 +650,7 @@ enum Speech {
         if seconds < 55 * 60 { return "\(Int((seconds / 60).rounded())) minutes ago" }
         if seconds < 90 * 60 { return "an hour ago" }
         if seconds < 20 * 3600 { return "\(Int((seconds / 3600).rounded())) hours ago" }
-        if calendar.isDateInYesterday(date) { return "yesterday" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "yesterday" }
         if seconds < 6 * 86400 { return "on \(date.formatted(.dateTime.weekday(.wide)))" }
         if calendar.isDate(date, equalTo: now, toGranularity: .year) { return "on \(date.formatted(.dateTime.month(.wide).day()))" }
         return "on \(date.formatted(.dateTime.month(.wide).day().year()))"

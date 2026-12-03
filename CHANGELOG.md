@@ -5,6 +5,8 @@
 - **Support Voxodon:** an optional tip jar, in the menu and in Settings. Three tips (small,
   medium, large), each read aloud with its price, paid through Apple's own payment sheet.
   Voxodon stays free and nothing is locked; a tip just says thank you, with a sound.
+- "Yesterday" is worked out from the time being read about, not the phone's clock (only
+  affected the narration checks).
 - For developers: `Voxodon/Tips.storekit` lets the tips be tried in the Simulator from Xcode
   without real payments. The real tips are set up in App Store Connect.
 
