@@ -116,6 +116,10 @@ struct SettingsSheet: View {
                 }
 
                 Section {
+                    NavigationLink("Support Voxodon with a tip") { TipJarContent() }
+                }
+
+                Section {
                     Button("Practice the gestures") {
                         dismiss()
                         // The app shows the practice whenever this is off.

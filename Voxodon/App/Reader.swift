@@ -62,7 +62,7 @@ final class Reader {
     }
 
     enum MenuItem: Hashable {
-        case back, home, notifications, compose, search, myProfile, auto, settings
+        case back, home, notifications, compose, search, myProfile, auto, settings, support
         case finishPractice, repeatInstruction
     }
 
@@ -98,6 +98,7 @@ final class Reader {
     /// Sheets the view presents.
     var composing: ComposeRequest?
     var showingSettings = false
+    var showingTips = false
     var openingLink: URL?
     var voiceReplying: VoiceReplyRequest?
     /// A mute, block or report waiting for the listener to confirm it.
@@ -315,7 +316,7 @@ final class Reader {
     var menu: [MenuItem] {
         if practice { return [.finishPractice, .repeatInstruction] }
         var list: [MenuItem] = screens.count > 1 ? [.back] : []
-        list += [.home, .notifications, .compose, .search, .myProfile, .auto, .settings]
+        list += [.home, .notifications, .compose, .search, .myProfile, .auto, .settings, .support]
         return list
     }
 
@@ -327,6 +328,7 @@ final class Reader {
         case .home: return "Home"
         case .notifications: return unread > 0 ? "Notifications, \(unread) new" : "Notifications"
         case .compose: return "Write a post"
+        case .support: return "Support Voxodon with a tip"
         case .search: return "Search for people, hashtags and posts"
         case .myProfile: return "Your profile"
         case .auto: return autoMode ? "Auto reading is on. Turn it off" : "Auto reading. Reads post after post for you"
@@ -651,6 +653,7 @@ final class Reader {
             if let id = session.me?.id { push(.profile(id)) } else { announce("Your profile isn't loaded yet.") }
         case .auto: toggleAuto()
         case .settings: showingSettings = true
+        case .support: showingTips = true
         }
     }
 

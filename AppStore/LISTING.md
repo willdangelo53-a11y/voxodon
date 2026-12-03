@@ -129,3 +129,25 @@ Made with made-up people and posts (`Tools/Screenshots/sample_server.py`), frame
 
 `AppStore/preview/voxodon-preview.mov`: 30 seconds of Voxodon reading posts aloud, with its
 sounds, so someone browsing the store can hear exactly what it is. Upload as the first preview.
+
+
+## In-app purchases (version 1.1)
+
+Tip jar, three **consumable** in-app purchases. Create them in App Store Connect under
+**Monetization**, **In-App Purchases** (needs the Paid Apps agreement, banking and tax set up),
+then add them to the 1.1 version before submitting.
+
+| Reference name | Product ID | Price | Display name | Description |
+| --- | --- | --- | --- | --- |
+| Small tip | `io.github.willdangelo53a11y.voxodon.tip.small` | $0.99 | Small tip | A small thank-you |
+| Medium tip | `io.github.willdangelo53a11y.voxodon.tip.medium` | $2.99 | Medium tip | A generous thank-you |
+| Large tip | `io.github.willdangelo53a11y.voxodon.tip.large` | $4.99 | Large tip | A very generous thank-you |
+
+Product IDs can't contain hyphens, so these spell the account name without one. Each needs a
+review screenshot: the Support Voxodon screen.
+
+**What's New in 1.1** (for the version's release notes):
+
+```
+Support Voxodon: an optional tip jar, in the menu and in Settings. Voxodon stays free and nothing is locked; a tip just says thank you.
+```

@@ -110,6 +110,7 @@ struct ReaderView: View {
         .sheet(isPresented: $reader.searching) {
             SearchSheet(reader: reader)
         }
+        .sheet(isPresented: $reader.showingTips) { TipJarSheet() }
         .sheet(isPresented: $reader.showingSettings) {
             SettingsSheet(reader: reader)
         }

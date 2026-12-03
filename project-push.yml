@@ -26,6 +26,8 @@ targets:
       - path: Voxodon
         excludes:
           - "Resources/Fonts/OFL.txt"
+          # Test tips for the Simulator and Xcode runs only; the real ones live in App Store Connect.
+          - "Tips.storekit"
 
       - path: Voxodon/Resources/Fonts
         buildPhase: resources
@@ -43,7 +45,8 @@ targets:
       properties:
         CFBundleDisplayName: Voxodon
         VoxodonAppGroup: $(VOXODON_APP_GROUP)
-        CFBundleShortVersionString: "0.1"
+        CFBundleShortVersionString: "1.1"
+        CFBundleVersion: "2"
         UILaunchScreen: {}
         UIAppFonts:
           - AtkinsonHyperlegibleNext-Regular.ttf
@@ -58,6 +61,8 @@ targets:
               - voxodon
         NSMicrophoneUsageDescription: "Voxodon listens when you choose to reply by voice, and only then."
         NSSpeechRecognitionUsageDescription: "Voxodon turns your spoken reply into text, on your iPhone where it can, so you can hear it back before sending."
+    scheme:
+      storeKitConfiguration: Voxodon/Tips.storekit
     settings:
       base:
         # Change this (and bundleIdPrefix above) if you build your own copy.

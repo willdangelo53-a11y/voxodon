@@ -20,6 +20,8 @@ targets:
       - path: Voxodon
         excludes:
           - "Resources/Fonts/OFL.txt"
+          # Test tips for the Simulator and Xcode runs only; the real ones live in App Store Connect.
+          - "Tips.storekit"
           # Push notifications are opt-in: build with project-push.yml to include them.
           - "Push/**"
       - path: Voxodon/Resources/Fonts
@@ -28,8 +30,8 @@ targets:
       path: Voxodon/Info.plist
       properties:
         CFBundleDisplayName: Voxodon
-        CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.1"
+        CFBundleVersion: "2"
         # Only standard HTTPS (Apple's own), which is exempt from export documentation.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
@@ -46,6 +48,8 @@ targets:
               - voxodon
         NSMicrophoneUsageDescription: "Voxodon listens when you choose to reply by voice, and only then."
         NSSpeechRecognitionUsageDescription: "Voxodon turns your spoken reply into text, on your iPhone where it can, so you can hear it back before sending."
+    scheme:
+      storeKitConfiguration: Voxodon/Tips.storekit
     settings:
       base:
         # Change this (and bundleIdPrefix above) if you build your own copy.

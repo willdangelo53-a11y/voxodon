@@ -63,6 +63,16 @@ what's chosen, and Voxodon speaks for itself with the most natural voice on the 
   without hearing it back first.
 - **Search**, notifications, threads and profiles all read the same way.
 - **Sounds** are generated on the phone and mix with VoiceOver and music.
+- **Mute, block and report** from any post, notification or profile, each confirmed first.
+- **Learn it in a minute:** a spoken practice with pretend posts teaches every gesture on
+  first sign-in, and can be repeated from Settings.
+- **More ways in:** Voice Control (named zones and actions such as "Next post"), keyboards
+  and braille displays (arrows, Space or Return, R, A, Escape), Larger Text up to the
+  largest sizes, Reduce Motion, and gesture hints you can turn off.
+- **Tip jar:** optional tips through Apple's in-app purchase. Voxodon is free and nothing is
+  locked; a tip just says thank you.
+
+See [CHANGELOG.md](CHANGELOG.md) for what's new in each version.
 
 ## Privacy
 
